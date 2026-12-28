@@ -82,7 +82,7 @@ handle("printLog", () => [`PDF 편집기 ${BOOT.version} / ${process.platform} $
 handle("quit", () => { quitting = true; w.close(); });
 
 // ── 자동 업데이트 ──
-const BOOT = globalThis.PDFED, up = new Updater({ boot: BOOT, base: (!app.isPackaged && process.env.PDFED_UPDATE_BASE) || "https://github.com/chltmdduq00-sudo/pdf-editor", fetch: (u, o) => net.fetch(u, o), emit: r => w?.webContents.send("update", r) }); let again = false, started = false;
+const BOOT = globalThis.PDFED, up = new Updater({ boot: BOOT, base: (!app.isPackaged && process.env.PDFED_UPDATE_BASE) || "https://raw.githubusercontent.com/chltmdduq00-sudo/pdf-editor/updates", fetch: (u, o) => net.fetch(u, o), emit: r => w?.webContents.send("update", r) }); let again = false, started = false;
 const startUpdates = () => { if (started) return; started = true; const go = () => { if (conf.get("update", true)) up.check(); }; setTimeout(go, !app.isPackaged && +process.env.PDFED_UPDATE_WAIT || 15000); setInterval(go, 6 * 3600e3); };
 handle("update:status", () => { const s = BOOT.read(), seen = conf.get("seen", null), out = { version: BOOT.version, auto: conf.get("update", true), last: up.last, staged: s.active && s.active !== BOOT.version && BOOT.version !== s.rolled?.from ? s.active : s.setup && s.setup.tries < 2 && s.setup.version !== BOOT.version ? s.setup.version : null, canBack: s.active === BOOT.version, rolled: s.rolled || null, fresh: seen && seen !== BOOT.version ? BOOT.notes || " " : "" }; if (seen !== BOOT.version) conf.set("seen", BOOT.version); if (s.rolled) { delete s.rolled; BOOT.save(s); } return out; });
 handle("update:check", () => up.check()); handle("update:auto", v => { conf.set("update", !!v); });

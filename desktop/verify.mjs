@@ -1,6 +1,6 @@
 // 업데이트 검증. 서명이 맞지 않거나 목록에 없는 것은 하나도 받아들이지 않는다.
 import crypto from "node:crypto"; import fs from "node:fs"; import path from "node:path";
-export const APP = "kr.pdfeditor.desktop", SHELL = 1; // SHELL: 설치 파일째 바꿔야 하는 부분(Electron, 시작 코드)의 세대
+export const APP = "kr.pdfeditor.desktop", SHELL = 1, PART = 40e6; // PART: GitHub는 100MB 넘는 파일을 받지 않아 설치 파일은 잘라서 올린다. SHELL: 설치 파일째 바꿔야 하는 부분(Electron, 시작 코드)의 세대
 export const sha = b => crypto.createHash("sha256").update(b).digest("hex");
 export const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const HEX = /^[0-9a-f]{64}$/, NAME = /^(?!.*\.\.)[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*){0,3}$/;

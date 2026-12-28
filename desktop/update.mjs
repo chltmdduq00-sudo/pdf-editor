@@ -1,6 +1,6 @@
-// 자동 업데이트. GitHub 공개 저장소에서 목록을 받아 서명을 확인하고, 바뀐 파일만 받아 둔다. 다음에 켤 때 boot.mjs가 바꾼다.
+// 자동 업데이트. GitHub 공개 저장소의 updates 브랜치에서 목록을 받아 서명을 확인하고, 바뀐 파일만 받아 둔다. 다음에 켤 때 boot.mjs가 바꾼다.
 import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib"; import { spawn } from "node:child_process";
-import { readManifest, newer, sha } from "./verify.mjs";
+import { readManifest, newer, sha, PART } from "./verify.mjs";
 export class Updater {
   constructor({ base, fetch, boot, emit }) { Object.assign(this, { base, fetch, boot, emit, last: null, job: null }); }
   async get(url, max, on) {
@@ -10,12 +10,12 @@ export class Updater {
   }
   check() { return this.job ||= this.run().then(r => (this.last = { t: Date.now(), ...r }), e => (this.last = { t: Date.now(), kind: "error", why: e.message })).finally(() => { this.job = null; }); }
   async run() {
-    const B = this.boot, L = this.base + "/releases/latest/download/", json = await this.get(L + "update.json", 262144), sig = await this.get(L + "update.sig", 1024), m = readManifest(json, sig, B.pub), s = B.read();
+    const B = this.boot, all = await this.get(this.base + "/latest.txt", 262144), cut = all.indexOf(10), sig = Buffer.from(all.subarray(0, Math.max(0, cut)).toString("latin1"), "base64"), json = all.subarray(cut + 1), m = readManifest(json, sig, B.pub), s = B.read();
     if (!newer(m.version, B.version)) return { kind: "latest" }; if (s.bad.includes(m.version)) return { kind: "skipped", version: m.version };
-    const D = `${this.base}/releases/download/v${m.version}/`;
+    const D = this.base + "/files/";
     if (m.shell > B.shell) {
       if (!m.setup) throw new Error("설치 파일이 없는 업데이트입니다"); if (s.setup?.version === m.version && s.setup.tries >= 2) return { kind: "manual", version: m.version };
-      const f = path.join(B.dir, m.setup.name); let ok = false; try { ok = sha(fs.readFileSync(f)) === m.setup.sha; } catch { } if (!ok) { const b = await this.get(D + m.setup.name, m.setup.size); if (b.length !== m.setup.size || sha(b) !== m.setup.sha) throw new Error("받은 설치 파일이 서명된 것과 다릅니다"); fs.mkdirSync(B.dir, { recursive: true }); fs.writeFileSync(f, b); }
+      const f = path.join(B.dir, m.setup.name); let ok = false; try { ok = sha(fs.readFileSync(f)) === m.setup.sha; } catch { } if (!ok) { const l = []; for (let i = 0; i < Math.ceil(m.setup.size / PART); i++) l.push(await this.get(`${D}${m.setup.sha.slice(0, 32)}.${i}`, PART)); const b = Buffer.concat(l); if (b.length !== m.setup.size || sha(b) !== m.setup.sha) throw new Error("받은 설치 파일이 서명된 것과 다릅니다"); fs.mkdirSync(B.dir, { recursive: true }); fs.writeFileSync(f, b); }
       const n = B.read(); n.setup = { version: m.version, sha: m.setup.sha, name: m.setup.name, tries: n.setup?.version === m.version ? n.setup.tries : 0 }; B.save(n); return this.done({ kind: "staged", version: m.version, notes: m.notes, setup: true });
     }
     if (s.active === m.version) return { kind: "staged", version: m.version, notes: m.notes };

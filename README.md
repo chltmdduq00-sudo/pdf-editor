@@ -6,7 +6,7 @@ Windows 프로그램, 안드로이드 앱, 브라우저용 HTML 한 파일로 �
 `release/PDFEditor-Setup.exe`로 설치합니다. 코드 서명이 없어 SmartScreen 경고가 뜹니다(추가 정보 > 실행).
 - **기본 앱:** Windows는 프로그램이 스스로 기본 앱이 되는 것을 막습니다. PDF 파일을 오른쪽 클릭 > 연결 프로그램 > 다른 앱 선택 > PDF 편집기 > 항상.
 - **Claude 연결(Ctrl+J):** 이 PC에 설치한 Claude Code(구독)나 Anthropic API 키(쓴 만큼 요금)를 씁니다. 수정은 하나씩 확인한 뒤 적용됩니다. 남에게 배포한다면 구독 방식은 쓸 수 없고 API 키를 써야 합니다.
-- **자동 업데이트:** 켤 때와 6시간마다 이 저장소의 Releases에서 새 버전을 확인합니다. 서명이 맞는 파일만 받고 다음에 켤 때 바꿉니다. 새 버전이 두 번 연속 켜지지 않으면 이전 버전으로 되돌립니다. "보기" 탭의 "업데이트"에서 끄거나 직접 되돌릴 수 있습니다. 확인할 때 문서 내용은 보내지 않습니다.
+- **자동 업데이트:** 켤 때와 6시간마다 이 저장소의 `updates` 브랜치에서 새 버전을 확인합니다. 서명이 맞는 파일만 받고 다음에 켤 때 바꿉니다. 새 버전이 두 번 연속 켜지지 않으면 이전 버전으로 되돌립니다. "보기" 탭의 "업데이트"에서 끄거나 직접 되돌릴 수 있습니다. 확인할 때 문서 내용은 보내지 않습니다.
 - 키는 Windows 계정으로 암호화해 `%APPDATA%\PDFEditorKR`에 저장합니다.
 
 ## 안드로이드 앱
@@ -51,8 +51,8 @@ npm install
 npm run build   # dist/ 생성
 npm test        # 엔진 시험
 node build-desktop.mjs --pack   # release/ 에 Windows 설치 파일 (리눅스에서는 wine 필요)
-# 업데이트 만들기: package.json의 버전을 올리고 위 명령으로 묶은 뒤 서명한다. 결과(release/update/)를 Release v<버전>에 올린다
-UPDATE_KEY=/저장소/밖/update-private.pem node tools/release.mjs "바뀐 점" --setup
+# 업데이트 만들기: package.json의 버전을 올리고 위 명령으로 묶은 뒤 서명한다. 결과(release/update/)를 updates 브랜치에 더해 올린다
+UPDATE_KEY=/저장소/밖/update-private.pem node tools/release.mjs "바뀐 점"
 # 안드로이드: JDK와 우분투 패키지 aapt zipalign apksigner dalvik-exchange, Android 14의 android.jar가 필요
 ANDROID_JAR=/경로/android.jar node build-android.mjs   # release/PDFEditor.apk
 ```
