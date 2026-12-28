@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PDF 편집기</title>
+<meta name="claude:search" content="브라우저 안에서 PDF를 열고 읽고 고치는 편집기. 본문 텍스트·이미지 수정, 주석, 양식, 서명, 페이지 정리, 암호, 영구 삭제, OCR, Word·Excel·이미지 변환, 문서 비교를 한 화면에서 한다. 검은 탭 막대와 흰 리본 메뉴, 빨간 강조색의 문서 작업 도구. PDF editor, PDF reader, Acrobat 같은 프로그램.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><!--ICONS--></defs></svg>
+<header id="top">
+  <div id="tabs"><button id="home-btn" title="시작 화면"><b></b><span>PDF 편집기</span></button><div id="doc-tabs" role="tablist"></div><button id="cmd-btn" title="기능 찾기 (Ctrl+K)"><svg class="i"><use href="#i-search"/></svg><span>기능 찾기</span></button><button id="ai-btn" title="Claude (Ctrl+J)" hidden><svg class="i"><use href="#i-sparkles"/></svg><span>Claude</span></button></div>
+  <nav id="ribbon-tabs" role="tablist"></nav>
+  <div id="ribbon" role="toolbar" aria-label="도구"></div>
+</header>
+<main>
+  <aside id="side" hidden><nav id="side-tabs"></nav><div id="side-body"></div></aside>
+  <section id="stage" tabindex="0" aria-label="문서"><div id="pages"></div></section>
+  <aside id="props" hidden></aside>
+  <section id="home">
+    <div class="home-in"><h1>PDF를 열고, 고치고, 저장하세요</h1><p id="home-p">파일은 이 기기 안에서만 처리되고 어디로도 전송되지 않습니다.</p>
+    <button id="drop"><svg class="i"><use href="#i-folder-open"/></svg><strong>PDF 열기</strong><span>클릭하거나 파일을 여기로 끌어다 놓으세요. 이미지, 텍스트, EPUB, XPS도 PDF로 열립니다.</span></button>
+    <div id="starts"></div><div id="assoc" hidden></div><div id="recent"></div></div>
+  </section>
+  <aside id="ai" aria-label="Claude" hidden></aside>
+</main>
+<footer id="status" hidden></footer>
+<div id="float" hidden></div><div id="toasts" aria-live="polite"></div>
+<div id="boot"><p>PDF 엔진 불러오는 중 <b id="boot-n"></b></p><i><i id="boot-b"></i></i></div>
+<input type="file" id="pick" hidden>
+<div id="print"></div>
+<!--ASSETS-->
+<script>
+/*APP*/
+</script>
+</body>
+</html>

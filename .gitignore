@@ -1,0 +1,10 @@
+node_modules/
+out/
+dist/
+release/
+android/signing/
+*.pem
+!desktop/update-public.pem
+*.jks
+*.keystore
+*.zip
