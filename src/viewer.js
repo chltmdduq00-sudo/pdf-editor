@@ -6,6 +6,8 @@ export const emit = (k, ...a) => (S.hooks[k] || []).forEach(f => f(...a)); expor
 export const cur = () => { if (!S.cur) throw new Error("먼저 PDF를 여세요"); return S.cur; };
 
 // ── 문서 상태 반영 ──
+// 같은 이름이 여러 개 열려 있으면 폴더 이름이나 번호를 붙여 구분한다
+export const docLabel = d => { const l = S.docs.filter(x => x.name === d.name); if (l.length < 2) return d.name; const f = x => x.handle?.dir?.split(/[\\/]/).filter(Boolean).pop() || "", same = l.filter(x => f(x) === f(d)); return d.name + (f(d) && same.length < l.length ? ` · ${f(d)}` : "") + (same.length > 1 && same.indexOf(d) > 0 ? ` (${same.indexOf(d) + 1})` : ""); };
 export function addDoc(r, extra = {}) {
   const d = { id: r.id, name: r.name, encrypted: r.encrypted, perms: r.perms, signed: r.signed, state: r.state, pages: r.state.pages, pv: [], page: 0, zoom: 1, fit: store.get("fit", "width"), mode: store.get("mode", "continuous"), sel: null, text: null, hits: [], hit: -1, scale: { k: 25.4 / 72, unit: "mm" }, top: 0, left: 0, ...extra };
   S.docs.push(d); show(d); if (r.repaired) toast("손상된 PDF를 복구해서 열었습니다. 다시 저장하면 정상 구조로 기록됩니다."); return d;

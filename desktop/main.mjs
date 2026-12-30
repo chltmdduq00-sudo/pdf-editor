@@ -13,8 +13,10 @@ const conf = (() => { let c = {}; const read = () => { try { c = JSON.parse(fs.r
 const getKey = () => { const k = conf.get("key"); if (!k) return null; try { return safeStorage.decryptString(Buffer.from(k, "base64")); } catch { return null; } };
 
 // ── 파일: 화면에는 경로 대신 토큰만 준다. 사용자가 고르거나 끌어 놓거나 더블클릭한 파일만 토큰이 생긴다. ──
-const files = new Map(), stamp = new Map();
-const grant = p => { p = path.resolve(p); for (const [t, q] of files) if (q === p) return { token: t, name: path.basename(p) }; const t = crypto.randomUUID(); files.set(t, p); return { token: t, name: path.basename(p) }; };
+const files = new Map(), stamp = new Map(), seen = new Map(), sign = p => { try { const s = fs.statSync(p); return [s.mtimeMs, s.ctimeMs, s.size, s.ino].join(); } catch { return ""; } };
+// 열 때마다 새 토큰을 준다. 같은 경로라도 내용이 바뀌었으면 다른 문서이고, 저장할 때 충돌도 탭마다 따로 살핀다.
+// same: 지금 디스크에 있는 내용과 똑같은 것을 읽어 간 토큰들. 화면은 이 탭이 열려 있을 때만 새로 열지 않는다.
+const grant = p => { p = path.resolve(p); const now = sign(p), same = [...files].filter(([t, q]) => q === p && now && seen.get(t) === now).map(([t]) => t), t = crypto.randomUUID(); files.set(t, p); return { token: t, name: path.basename(p), dir: path.dirname(p), same }; };
 const at = t => { const p = files.get(t); if (!p) throw new Error("열 수 없는 파일입니다"); return p; };
 const why = (e, name) => new Error(({ ENOENT: "파일을 찾을 수 없습니다. 옮기거나 지웠을 수 있습니다", EACCES: "파일에 접근할 권한이 없습니다", EPERM: "파일이 읽기 전용이거나 다른 프로그램이 열고 있습니다", EBUSY: "다른 프로그램이 파일을 열고 있습니다. 닫고 다시 저장하세요", ENOSPC: "디스크 공간이 부족합니다" }[e.code] || e.message) + ": " + name);
 const mtime = p => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
@@ -32,8 +34,8 @@ const handle = (ch, f) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderF
 const PDF = [{ name: "PDF", extensions: ["pdf"] }];
 handle("ready", () => { ready = true; BOOT.healthy(); startUpdates(); const l = pending.splice(0).map(grant); return l; });
 handle("open", async () => { const r = await dialog.showOpenDialog(w, { properties: ["openFile", "multiSelections"], filters: [{ name: "PDF와 문서", extensions: ["pdf", "xps", "oxps", "epub", "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif", "txt"] }, { name: "모든 파일", extensions: ["*"] }] }); return r.filePaths.map(grant); });
-handle("read", async t => { const p = at(t); try { const b = await fs.promises.readFile(p); stamp.set(t, mtime(p)); remember(p); return b; } catch (e) { if (e.code === "ENOENT") conf.set("recent", recents().filter(r => r.p !== p)); throw why(e, path.basename(p)); } });
-handle("write", async (t, buf, force) => { const p = at(t); if (!/\.pdf$/i.test(p)) throw new Error("PDF로만 저장할 수 있습니다"); const old = stamp.get(t), now = mtime(p); if (!force && old && now && now !== old) return "changed"; try { await writeSafe(p, buf); } catch (e) { throw why(e, path.basename(p)); } stamp.set(t, mtime(p)); remember(p); return "ok"; });
+handle("read", async t => { const p = at(t); try { const m = mtime(p), s = sign(p), b = await fs.promises.readFile(p); stamp.set(t, m); seen.set(t, s); remember(p); return b; } catch (e) { if (e.code === "ENOENT") conf.set("recent", recents().filter(r => r.p !== p)); throw why(e, path.basename(p)); } });
+handle("write", async (t, buf, force) => { const p = at(t); if (!/\.pdf$/i.test(p)) throw new Error("PDF로만 저장할 수 있습니다"); const old = stamp.get(t), now = mtime(p); if (!force && old && now && now !== old) return "changed"; try { await writeSafe(p, buf); } catch (e) { throw why(e, path.basename(p)); } stamp.set(t, mtime(p)); seen.set(t, sign(p)); remember(p); return "ok"; });
 // PDF가 아닌 결과물(Word, Excel, 이미지 등). 저장 위치는 항상 사용자가 창에서 고르고 확장자는 바꾸지 못한다.
 let lastDir = null; const BAD = /\.(exe|com|bat|cmd|ps1|vbs|js|jse|wsf|scr|pif|msi|lnk|hta|reg|dll|url|jar)$/i;
 handle("export", async (name, buf) => {
